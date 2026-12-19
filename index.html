@@ -61,6 +61,14 @@
   .infos { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; color: var(--texto2); font-size: 13px; }
   .infos b { color: var(--creme); }
 
+  .contato { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .contato a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+    font-weight: 800; font-size: 14px; border: 1px solid var(--borda); background: var(--madeira); color: var(--creme); }
+  .contato a.zap { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
+  .gps { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 12px 14px; border-radius: 12px;
+    border: 1px dashed var(--amarelo); background: rgba(247,194,27,.08); color: var(--amarelo2); font-weight: 800; cursor: pointer; text-align: left; }
+  .gps.ok { border-style: solid; border-color: var(--verde); color: #b6f0cc; background: rgba(76,195,122,.1); }
+  .gps small { display: block; font-weight: 600; color: var(--texto2); font-size: 12px; }
   .aviso { background: rgba(239,91,76,.12); border: 1px solid rgba(239,91,76,.45); color: #ffd6cf;
     border-radius: 14px; padding: 12px 14px; margin: 14px 0 0; font-size: 14px; text-align: center; }
 
@@ -172,6 +180,7 @@
     <p>Cerveja gelada e petisco na sua porta</p>
     <div id="status" class="status"><i></i><span>Carregando...</span></div>
     <div class="infos" id="infos"></div>
+    <div class="contato" id="contato"></div>
     <div id="avisoTopo"></div>
     <button id="btnAcompanhar" class="acompanhar" hidden>🛵 Acompanhar meu pedido</button>
   </header>

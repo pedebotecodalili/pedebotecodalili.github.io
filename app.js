@@ -20,6 +20,7 @@
   var sacola = {};              // id -> qtd
   var filtro = null;
   var pararPedido = null;
+  var local = null;             // localização do cliente (opcional), ajuda o motoboy
 
   // ---------- utilidades ----------
   function $(id) { return document.getElementById(id); }
@@ -32,6 +33,10 @@
   function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function digitos(s) { return String(s || "").replace(/\D/g, ""); }
+  function telefone(d) {
+    return d.length === 11 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7)
+      : d.length === 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6) : d;
+  }
   function num(v, padrao) { return typeof v === "number" && isFinite(v) ? v : padrao; }
 
   function produto(id) {
@@ -71,9 +76,12 @@
       aviso = esc(config.mensagem || "O delivery está fechado no momento. Você pode olhar o cardápio e pedir quando abrir.");
     $("avisoTopo").innerHTML = aviso ? '<div class="aviso">' + aviso + "</div>" : "";
 
-    var zap = config ? digitos(config.whatsapp) : "";
-    $("rodapeZap").innerHTML = zap
-      ? 'Dúvidas? <a href="https://wa.me/55' + zap.replace(/^55/, "") + '" target="_blank" rel="noopener">Fale no WhatsApp</a>' : "";
+    var zap = config ? digitos(config.whatsapp).replace(/^55/, "") : "";
+    $("contato").innerHTML = zap.length >= 10
+      ? '<a class="zap" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
+        '<a href="tel:+55' + zap + '">📞 ' + telefone(zap) + "</a>" : "";
+    $("rodapeZap").innerHTML = zap.length >= 10
+      ? 'Dúvidas? <a href="https://wa.me/55' + zap + '" target="_blank" rel="noopener">Fale no WhatsApp</a>' : "";
   }
 
   // ---------- cardápio ----------
@@ -190,6 +198,7 @@
       campo("numero", "Número", "text", cli.numero, 'maxlength="10"') + "</div>" +
       campo("bairro", "Bairro", "text", cli.bairro, 'maxlength="60"') +
       campo("referencia", "Ponto de referência (opcional)", "text", cli.referencia, 'maxlength="100"') +
+      '<button type="button" class="gps' + (local ? " ok" : "") + '" id="btnGps">' + textoGps() + "</button>" +
       "</fieldset>" +
       "<fieldset><legend>💰 Pagamento na entrega</legend><div class=\"formas\">" +
       forma("dinheiro", "💵", "Dinheiro", cli.forma) + forma("pix", "⚡", "Pix", cli.forma) + forma("cartao", "💳", "Cartão", cli.forma) +
@@ -210,8 +219,31 @@
     var radios = document.querySelectorAll('input[name="forma"]');
     for (var r = 0; r < radios.length; r++) radios[r].onchange = atualizarTroco;
     $("form").onsubmit = function (e) { e.preventDefault(); enviar(); };
+    $("btnGps").onclick = pegarLocal;
     if (!aberto()) avisoErro("O delivery está fechado agora. Seu pedido poderá ser enviado assim que abrir.");
     else if (sub < minimo()) avisoErro("Pedido mínimo de " + moeda(minimo()) + ". Faltam " + moeda(minimo() - sub) + ".");
+  }
+
+  // ---------- localização (GPS) ----------
+  function textoGps() {
+    return local
+      ? "<span>✅</span><span>Localização marcada<small>O motoboy vai direto até você (precisão ~" + local.precisao + " m). Toque para atualizar.</small></span>"
+      : "<span>📍</span><span>Enviar minha localização<small>Opcional: ajuda o motoboy a achar sua casa pelo GPS</small></span>";
+  }
+  function pegarLocal() {
+    var b = $("btnGps");
+    if (!navigator.geolocation) { avisoErro("Este celular não permite pegar a localização."); return; }
+    b.innerHTML = "<span>⏳</span><span>Buscando sua localização...<small>Se o celular perguntar, toque em Permitir</small></span>";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      local = { lat: Math.round(pos.coords.latitude * 1e6) / 1e6, lng: Math.round(pos.coords.longitude * 1e6) / 1e6,
+        precisao: Math.round(pos.coords.accuracy || 0) };
+      b.className = "gps ok";
+      b.innerHTML = textoGps();
+    }, function () {
+      b.className = "gps";
+      b.innerHTML = textoGps();
+      avisoErro("Não conseguimos sua localização. Tudo bem: o endereço já basta.");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
   function campo(id, rotulo, tipo, valor, extra) {
@@ -274,6 +306,7 @@
       taxaEntrega: taxa(),
       total: Math.round((sub + taxa()) * 100) / 100
     };
+    if (local) pedido.local = local;
 
     var b = $("btnEnviar");
     b.disabled = true;
@@ -281,6 +314,7 @@
 
     salvarPedido(pedido).then(function (id) {
       sacola = {};
+      local = null;
       guardar("sacola", sacola);
       guardar("ultimoPedido", id);
       mostrarCardapio();
@@ -361,6 +395,10 @@
       '<div class="linha total"><span>Total</span><span>' + moeda(num(p.total, 0)) + "</span></div>" +
       '<p class="sub">Pagamento: ' + (FORMAS[p.pagamento && p.pagamento.forma] || "") +
       (p.pagamento && p.pagamento.trocoPara ? " (troco para " + moeda(p.pagamento.trocoPara) + ")" : "") + "</p>";
+    var zap = config ? digitos(config.whatsapp).replace(/^55/, "") : "";
+    if (zap.length >= 10 && ["entregue", "cancelado"].indexOf(p.status) < 0)
+      html += '<a class="secundario" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/55' +
+        zap + "?text=" + encodeURIComponent("Olá! Sobre o meu pedido #" + (p.codigo || "")) + '">💬 Falar com o boteco</a>';
     if (p.status === "novo") html += '<button class="secundario" id="btnCancelar">Cancelar pedido</button>';
     if (["entregue", "recusado", "cancelado"].indexOf(p.status) >= 0)
       html += '<button class="principal" id="btnNovo">Fazer outro pedido</button>';
@@ -431,7 +469,7 @@
   // ---------- modo demonstração ----------
   var demoPedido = null;
   function carregarDemo() {
-    config = { aberto: true, pedidoMinimo: 20, taxaEntrega: 6, whatsapp: "", mensagem: "" };
+    config = { aberto: true, pedidoMinimo: 20, taxaEntrega: 6, whatsapp: "99900000000", mensagem: "" };
     produtos = [
       { id: "1", nome: "Skol Lata 350ml", preco: 6.5, categoria: "Cervejas" },
       { id: "2", nome: "Brahma Litrão", preco: 12, categoria: "Cervejas" },
