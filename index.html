@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pede Boteco da LiLi</title>
+<meta name="description" content="Peça no Boteco da LiLi e receba em casa.">
+<meta name="theme-color" content="#140d08">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="manifest" href="manifest.json">
+<meta property="og:title" content="Pede Boteco da LiLi">
+<meta property="og:description" content="Cerveja gelada e petisco na sua porta.">
+<meta property="og:image" content="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #140d08;
+    --madeira: #24170e;
+    --madeira2: #2f1f13;
+    --borda: #4a3220;
+    --amarelo: #f7c21b;
+    --amarelo2: #ffd84d;
+    --creme: #fff4dc;
+    --texto2: #d9c3a0;
+    --apagado: #9c8466;
+    --verde: #4cc37a;
+    --vermelho: #ef5b4c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--fundo);
+    background-image:
+      radial-gradient(1200px 500px at 50% -200px, rgba(247,194,27,.14), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 2px, transparent 2px 46px);
+    color: var(--creme);
+    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    min-height: 100vh;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 120px; }
+
+  /* Cabeçalho */
+  header.topo { text-align: center; padding: 22px 0 8px; }
+  header.topo img { width: 132px; height: 132px; border-radius: 50%; display: block; margin: 0 auto;
+    box-shadow: 0 10px 34px rgba(0,0,0,.55), 0 0 0 3px var(--amarelo); }
+  header.topo h1 { font-family: "Bebas Neue", "Nunito", sans-serif; font-weight: 400; letter-spacing: 1.5px;
+    font-size: 38px; line-height: 1; margin: 16px 0 4px; color: var(--amarelo); }
+  header.topo h1 span { color: var(--creme); }
+  header.topo p { margin: 0; color: var(--texto2); font-size: 15px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 14px;
+    border-radius: 999px; font-weight: 800; font-size: 14px; background: var(--madeira); border: 1px solid var(--borda); }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--apagado); display: inline-block; }
+  .status.aberto i { background: var(--verde); box-shadow: 0 0 0 4px rgba(76,195,122,.18); }
+  .status.fechado i { background: var(--vermelho); }
+  .infos { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; color: var(--texto2); font-size: 13px; }
+  .infos b { color: var(--creme); }
+
+  .aviso { background: rgba(239,91,76,.12); border: 1px solid rgba(239,91,76,.45); color: #ffd6cf;
+    border-radius: 14px; padding: 12px 14px; margin: 14px 0 0; font-size: 14px; text-align: center; }
+
+  /* Categorias */
+  nav.cats { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px;
+    margin: 14px -16px 4px; background: linear-gradient(var(--fundo) 75%, rgba(20,13,8,0)); scrollbar-width: none; }
+  nav.cats::-webkit-scrollbar { display: none; }
+  nav.cats button { flex: none; border: 1px solid var(--borda); background: var(--madeira); border-radius: 999px;
+    padding: 8px 14px; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  nav.cats button.ativa { background: var(--amarelo); color: #1b1206; border-color: var(--amarelo); }
+
+  h2.cat { font-family: "Bebas Neue", sans-serif; font-weight: 400; letter-spacing: 1px; font-size: 26px;
+    color: var(--amarelo); margin: 18px 2px 8px; }
+
+  .prod { display: flex; gap: 12px; align-items: center; background: var(--madeira); border: 1px solid var(--borda);
+    border-radius: 16px; padding: 10px; margin-bottom: 10px; }
+  .prod .foto { width: 76px; height: 76px; border-radius: 12px; flex: none; background: var(--madeira2) center/cover no-repeat;
+    display: grid; place-items: center; font-size: 34px; }
+  .prod .info { flex: 1; min-width: 0; }
+  .prod .nome { font-weight: 800; font-size: 16px; line-height: 1.2; }
+  .prod .preco { color: var(--amarelo); font-weight: 900; margin-top: 4px; }
+  .prod.esgotado { opacity: .5; }
+  .prod.esgotado .preco::after { content: " · esgotado"; color: var(--apagado); font-weight: 700; }
+  .qtd { display: flex; align-items: center; gap: 4px; flex: none; }
+  .qtd button { width: 38px; height: 38px; border-radius: 12px; border: none; cursor: pointer; font-size: 22px; font-weight: 900;
+    background: var(--madeira2); color: var(--creme); line-height: 1; }
+  .qtd button.mais { background: var(--amarelo); color: #1b1206; }
+  .qtd span { min-width: 24px; text-align: center; font-weight: 900; }
+  .qtd button:disabled { opacity: .35; cursor: default; }
+
+  .vazio { text-align: center; color: var(--texto2); padding: 40px 10px; }
+
+  /* Barra da sacola */
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(rgba(20,13,8,0), var(--fundo) 30%); }
+  .barra button { display: flex; width: 100%; max-width: 528px; margin: 0 auto; justify-content: space-between; align-items: center;
+    border: none; border-radius: 16px; padding: 16px 18px; background: var(--amarelo); color: #1b1206; font-weight: 900; font-size: 17px;
+    cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .barra button small { font-weight: 800; opacity: .75; font-size: 14px; }
+
+  /* Painel (sacola / acompanhamento) */
+  .fundo-painel { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: none; }
+  .painel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 92vh; overflow-y: auto; display: none;
+    background: var(--madeira); border-top: 2px solid var(--amarelo); border-radius: 22px 22px 0 0;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .painel .miolo { max-width: 528px; margin: 0 auto; }
+  .painel h3 { font-family: "Bebas Neue", sans-serif; font-weight: 400; letter-spacing: 1px; font-size: 30px; margin: 0 0 6px; color: var(--amarelo); }
+  .fechar { float: right; border: none; background: var(--madeira2); border-radius: 12px; width: 40px; height: 40px; font-size: 20px; cursor: pointer; }
+  .linha { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--borda); }
+  .linha:last-child { border-bottom: none; }
+  .linha .q { color: var(--amarelo); font-weight: 900; margin-right: 6px; }
+  .total { font-size: 20px; font-weight: 900; }
+  .total span:last-child { color: var(--amarelo); }
+  .sub { color: var(--texto2); }
+  fieldset { border: none; padding: 0; margin: 16px 0 0; }
+  legend { font-weight: 900; margin-bottom: 8px; font-size: 15px; }
+  label.campo { display: block; margin-bottom: 10px; }
+  label.campo span { display: block; font-size: 13px; color: var(--texto2); margin: 0 0 4px 2px; font-weight: 700; }
+  input[type=text], input[type=tel], input[type=number], textarea {
+    width: 100%; border: 1px solid var(--borda); background: var(--fundo); border-radius: 12px; padding: 12px 13px; font-size: 16px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--amarelo); }
+  textarea { resize: vertical; min-height: 64px; }
+  .duas { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+  .formas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .formas label { position: relative; }
+  .formas input { position: absolute; opacity: 0; }
+  .formas span { display: block; text-align: center; padding: 12px 4px; border-radius: 12px; border: 1px solid var(--borda);
+    background: var(--fundo); font-weight: 800; font-size: 14px; cursor: pointer; }
+  .formas span b { display: block; font-size: 22px; margin-bottom: 2px; }
+  .formas input:checked + span { border-color: var(--amarelo); background: rgba(247,194,27,.14); color: var(--amarelo2); }
+  .formas input:focus-visible + span { outline: 2px solid var(--amarelo); }
+  .principal { width: 100%; margin-top: 16px; border: none; border-radius: 16px; padding: 16px; font-size: 17px; font-weight: 900;
+    background: var(--amarelo); color: #1b1206; cursor: pointer; }
+  .principal:disabled { opacity: .5; cursor: default; }
+  .secundario { width: 100%; margin-top: 10px; border: 1px solid var(--borda); border-radius: 16px; padding: 13px; font-weight: 800;
+    background: transparent; cursor: pointer; }
+  .erro { color: #ffb4a8; font-weight: 700; margin-top: 10px; font-size: 14px; min-height: 1em; }
+  .nota { color: var(--apagado); font-size: 12px; margin-top: 10px; text-align: center; }
+
+  /* Acompanhamento */
+  .passos { list-style: none; padding: 0; margin: 16px 0; }
+  .passos li { display: flex; gap: 12px; align-items: flex-start; padding: 0 0 18px; position: relative; color: var(--apagado); }
+  .passos li::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--borda); }
+  .passos li:last-child::before { display: none; }
+  .passos .bola { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 16px;
+    background: var(--madeira2); border: 2px solid var(--borda); }
+  .passos li.feito { color: var(--creme); }
+  .passos li.feito .bola { background: var(--amarelo); border-color: var(--amarelo); }
+  .passos li.agora .bola { box-shadow: 0 0 0 6px rgba(247,194,27,.2); }
+  .passos b { display: block; font-size: 16px; }
+  .passos small { font-size: 13px; }
+  .codigo { display: inline-block; font-family: "Bebas Neue", sans-serif; font-size: 26px; letter-spacing: 2px; color: var(--amarelo);
+    background: var(--fundo); border: 1px dashed var(--amarelo); border-radius: 10px; padding: 2px 12px; }
+  .resultado { text-align: center; padding: 10px 0; }
+  .resultado .grande { font-size: 54px; }
+
+  footer { text-align: center; color: var(--apagado); font-size: 12px; margin-top: 30px; }
+  footer a { color: var(--texto2); }
+
+  .acompanhar { display: block; width: 100%; margin: 14px 0 0; border: 1px solid var(--amarelo); background: rgba(247,194,27,.1);
+    color: var(--amarelo2); border-radius: 14px; padding: 12px; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topo">
+    <img src="logo.jpg" alt="Boteco da LiLi" width="132" height="132">
+    <h1>PEDE <span>BOTECO DA LILI</span></h1>
+    <p>Cerveja gelada e petisco na sua porta</p>
+    <div id="status" class="status"><i></i><span>Carregando...</span></div>
+    <div class="infos" id="infos"></div>
+    <div id="avisoTopo"></div>
+    <button id="btnAcompanhar" class="acompanhar" hidden>🛵 Acompanhar meu pedido</button>
+  </header>
+
+  <nav class="cats" id="cats" aria-label="Categorias"></nav>
+  <main id="lista"><div class="vazio">Carregando o cardápio...</div></main>
+
+  <footer>
+    Pedido feito direto com o Boteco da LiLi, sem intermediários.<br>
+    <span id="rodapeZap"></span>
+  </footer>
+</div>
+
+<div class="barra" id="barra" hidden>
+  <button id="btnSacola"><span>🛍️ Ver sacola <small id="barraQtd"></small></span><span id="barraTotal"></span></button>
+</div>
+
+<div class="fundo-painel" id="fundoPainel"></div>
+<section class="painel" id="painel" role="dialog" aria-modal="true"><div class="miolo" id="painelMiolo"></div></section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "site": "pedebotecodalili",
+    "public": ".",
+    "ignore": ["firebase.json", "README.md", "**/.*"],
+    "headers": [
+      { "source": "**/*.@(js|html|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}
