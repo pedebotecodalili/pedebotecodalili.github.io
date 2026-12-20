@@ -54,7 +54,28 @@
   function subtotal() {
     return itensSacola().reduce(function (s, i) { return s + i.p.preco * i.qtd; }, 0);
   }
-  function taxa() { return config ? num(config.taxaEntrega, 0) : 0; }
+  var OUTRO = "__outro__";
+  // Bairros atendidos com a taxa de cada um (definidos pelo boteco no app)
+  function bairros() {
+    var l = config && Array.isArray(config.bairros) ? config.bairros.filter(function (b) {
+      return b && typeof b.nome === "string" && typeof b.taxa === "number";
+    }) : [];
+    return l.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
+  }
+  function porBairro() { return bairros().length > 0; }
+  function acharBairro(nome) {
+    var l = bairros();
+    for (var i = 0; i < l.length; i++) if (l[i].nome === nome) return l[i];
+    return null;
+  }
+  // Taxa de entrega: pelo bairro escolhido (null = ainda não escolheu) ou o valor único antigo
+  function taxa(nomeBairro) {
+    if (!config) return 0;
+    if (!porBairro()) return num(config.taxaEntrega, 0);
+    if (nomeBairro === undefined) { var el = $("f_bairro"); nomeBairro = el ? el.value : ""; }
+    var b = acharBairro(nomeBairro);
+    return b ? b.taxa : null;
+  }
   function minimo() { return config ? num(config.pedidoMinimo, 0) : 0; }
   function aberto() { return !!(config && config.aberto); }
 
@@ -66,7 +87,12 @@
 
     var infos = [];
     if (config) {
-      infos.push("Entrega <b>" + (taxa() > 0 ? moeda(taxa()) : "grátis") + "</b>");
+      if (porBairro()) {
+        var menor = Math.min.apply(null, bairros().map(function (b) { return b.taxa; }));
+        infos.push("Entrega a partir de <b>" + moeda(menor) + "</b>");
+      } else {
+        infos.push("Entrega <b>" + (taxa() > 0 ? moeda(taxa()) : "grátis") + "</b>");
+      }
       if (minimo() > 0) infos.push("Pedido mínimo <b>" + moeda(minimo()) + "</b>");
     }
     $("infos").innerHTML = infos.join(" · ");
@@ -179,7 +205,9 @@
     var antes = manterForm ? lerForm() : null;
     var itens = itensSacola();
     if (!itens.length) { fecharPainel(); return; }
-    var sub = subtotal(), tx = taxa(), cli = antes || ler("cliente") || {};
+    var cli = antes || ler("cliente") || {};
+    var sub = subtotal(), tx = taxa(cli.bairro || ""), semBairro = tx === null;
+    if (semBairro) tx = 0;
 
     var html = "<h3>Sua sacola</h3>";
     itens.forEach(function (i) {
@@ -187,7 +215,8 @@
         '<span class="qtd"><button data-menos="' + esc(i.p.id) + '">−</button><button class="mais" data-mais="' + esc(i.p.id) + '">+</button></span></div>';
     });
     html += '<div class="linha sub"><span>Produtos</span><span>' + moeda(sub) + "</span></div>" +
-      '<div class="linha sub"><span>Taxa de entrega</span><span>' + (tx > 0 ? moeda(tx) : "Grátis") + "</span></div>" +
+      '<div class="linha sub"><span>Taxa de entrega</span><span>' +
+      (semBairro ? "escolha o bairro" : tx > 0 ? moeda(tx) : "Grátis") + "</span></div>" +
       '<div class="linha total"><span>Total</span><span>' + moeda(sub + tx) + "</span></div>";
 
     html += '<form id="form" autocomplete="on" novalidate>' +
@@ -196,7 +225,7 @@
       campo("telefone", "WhatsApp com DDD", "tel", cli.telefone, 'autocomplete="tel" inputmode="tel" maxlength="20"') +
       '<div class="duas">' + campo("endereco", "Rua", "text", cli.endereco, 'autocomplete="address-line1" maxlength="100"') +
       campo("numero", "Número", "text", cli.numero, 'maxlength="10"') + "</div>" +
-      campo("bairro", "Bairro", "text", cli.bairro, 'maxlength="60"') +
+      (porBairro() ? campoBairro(cli.bairro) : campo("bairro", "Bairro", "text", cli.bairro, 'maxlength="60"')) +
       campo("referencia", "Ponto de referência (opcional)", "text", cli.referencia, 'maxlength="100"') +
       '<button type="button" class="gps' + (local ? " ok" : "") + '" id="btnGps">' + textoGps() + "</button>" +
       "</fieldset>" +
@@ -210,16 +239,22 @@
       '<textarea id="f_obs" maxlength="200" placeholder="Ex.: cerveja bem gelada, sem cebola na porção...">' + esc(cli.obs || "") + "</textarea>" +
       "</fieldset>" +
       '<div class="erro" id="erroForm"></div>' +
-      '<button class="principal" id="btnEnviar" type="submit">Fazer pedido · ' + moeda(sub + tx) + "</button>" +
+      '<button class="principal" id="btnEnviar" type="submit">Fazer pedido' + (semBairro ? "" : " · " + moeda(sub + tx)) + "</button>" +
       '<div class="nota">Você paga na hora da entrega. O boteco confirma o pedido e você acompanha por aqui.</div>' +
       "</form>";
 
+    var rolagem = manterForm ? $("painel").scrollTop : 0;
     abrirPainel("sacola", html);
+    $("painel").scrollTop = rolagem;
     atualizarTroco();
     var radios = document.querySelectorAll('input[name="forma"]');
     for (var r = 0; r < radios.length; r++) radios[r].onchange = atualizarTroco;
     $("form").onsubmit = function (e) { e.preventDefault(); enviar(); };
     $("btnGps").onclick = pegarLocal;
+    if (porBairro()) $("f_bairro").onchange = function () {
+      abrirSacola(true);
+      if ($("f_bairro").value === OUTRO) avisoErro("Ainda não entregamos nesse bairro. Fale com o boteco pelo WhatsApp.");
+    };
     if (!aberto()) avisoErro("O delivery está fechado agora. Seu pedido poderá ser enviado assim que abrir.");
     else if (sub < minimo()) avisoErro("Pedido mínimo de " + moeda(minimo()) + ". Faltam " + moeda(minimo() - sub) + ".");
   }
@@ -244,6 +279,15 @@
       b.innerHTML = textoGps();
       avisoErro("Não conseguimos sua localização. Tudo bem: o endereço já basta.");
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+
+  function campoBairro(atual) {
+    var h = '<label class="campo"><span>Bairro</span><select id="f_bairro"><option value="">Escolha seu bairro</option>';
+    bairros().forEach(function (b) {
+      h += '<option value="' + esc(b.nome) + '"' + (b.nome === atual ? " selected" : "") + ">" + esc(b.nome) + " · " + moeda(b.taxa) + "</option>";
+    });
+    h += '<option value="' + OUTRO + '"' + (atual === OUTRO ? " selected" : "") + ">Meu bairro não está na lista</option></select></label>";
+    return h;
   }
 
   function campo(id, rotulo, tipo, valor, extra) {
@@ -284,12 +328,17 @@
     if (sub < minimo()) return avisoErro("Pedido mínimo de " + moeda(minimo()) + ".");
     if (f.nome.length < 2) return avisoErro("Informe seu nome.");
     if (digitos(f.telefone).length < 10) return avisoErro("Informe seu WhatsApp com DDD.");
+    if (porBairro()) {
+      if (f.bairro === OUTRO) return avisoErro("Ainda não entregamos nesse bairro. Fale com o boteco pelo WhatsApp.");
+      if (!acharBairro(f.bairro)) return avisoErro("Escolha seu bairro na lista.");
+    }
     if (f.endereco.length < 3 || !f.numero || f.bairro.length < 2) return avisoErro("Preencha rua, número e bairro.");
+    var tx = taxa(f.bairro) || 0;
     var troco = 0;
     if (f.forma === "dinheiro" && f.troco) {
       troco = Math.round(parseFloat(String(f.troco).replace(",", ".")) * 100) / 100;
       if (!(troco > 0)) troco = 0;
-      if (troco && troco < sub + taxa()) return avisoErro("O troco precisa ser para um valor maior que " + moeda(sub + taxa()) + ".");
+      if (troco && troco < sub + tx) return avisoErro("O troco precisa ser para um valor maior que " + moeda(sub + tx) + ".");
     }
     guardar("cliente", f);
 
@@ -303,8 +352,8 @@
       obs: f.obs,
       itens: itens.map(function (i) { return { id: i.p.id, nome: i.p.nome, preco: i.p.preco, qtd: i.qtd }; }),
       subtotal: Math.round(sub * 100) / 100,
-      taxaEntrega: taxa(),
-      total: Math.round((sub + taxa()) * 100) / 100
+      taxaEntrega: tx,
+      total: Math.round((sub + tx) * 100) / 100
     };
     if (local) pedido.local = local;
 
@@ -469,7 +518,8 @@
   // ---------- modo demonstração ----------
   var demoPedido = null;
   function carregarDemo() {
-    config = { aberto: true, pedidoMinimo: 20, taxaEntrega: 6, whatsapp: "99900000000", mensagem: "" };
+    config = { aberto: true, pedidoMinimo: 20, taxaEntrega: 6, whatsapp: "99900000000", mensagem: "",
+      bairros: [{ nome: "Centro", taxa: 6 }, { nome: "Cohab I", taxa: 8 }, { nome: "Trizidela", taxa: 9 }, { nome: "Areal", taxa: 7 }] };
     produtos = [
       { id: "1", nome: "Skol Lata 350ml", preco: 6.5, categoria: "Cervejas" },
       { id: "2", nome: "Brahma Litrão", preco: 12, categoria: "Cervejas" },

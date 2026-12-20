@@ -129,6 +129,11 @@
   label.campo span { display: block; font-size: 13px; color: var(--texto2); margin: 0 0 4px 2px; font-weight: 700; }
   input[type=text], input[type=tel], input[type=number], textarea {
     width: 100%; border: 1px solid var(--borda); background: var(--fundo); border-radius: 12px; padding: 12px 13px; font-size: 16px; outline: none; }
+  select { width: 100%; border: 1px solid var(--borda); background: var(--fundo); border-radius: 12px; padding: 12px 13px; font-size: 16px;
+    outline: none; appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--amarelo) 50%), linear-gradient(135deg, var(--amarelo) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; }
+  select:focus { border-color: var(--amarelo); }
   input:focus, textarea:focus { border-color: var(--amarelo); }
   textarea { resize: vertical; min-height: 64px; }
   .duas { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
